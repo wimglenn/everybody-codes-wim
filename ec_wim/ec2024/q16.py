@@ -57,14 +57,14 @@ def score(ii, stacks):
 def search(p, ns, stacks, max_heap=False):
     f = -1 if max_heap else 1
     m = -4 if max_heap else 0  # because 4 is the most coins per pull e.g. ^_^ ^_^ ^.^
-    best = {}
+    seen = set()
     pq = [(0, 0, p, (0,) * len(ns))]  # min-heap (coins, pulls remaining, position)
     while pq:
         _, coins0, pulls0, ii0 = heapq.heappop(pq)
         if not pulls0:
             return coins0 * f
-        if best.get((pulls0, ii0), coins0 + 1) > coins0:
-            best[pulls0, ii0] = coins0
+        if (pulls0, ii0) not in seen:
+            seen.add((pulls0, ii0))
             for offset in (-1, 0, 1):
                 ii1 = roll(ii0, ns, stacks, offset=offset)
                 coins1 = coins0 + score(ii1, stacks) * f
