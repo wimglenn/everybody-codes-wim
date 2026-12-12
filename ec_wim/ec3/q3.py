@@ -21,6 +21,17 @@ class Node:
         data = parts[4].split("=")[1]
         return cls(pk, plug, left_socket, right_socket, data)
 
+    def __getitem__(self, name):
+        if name.startswith(("left", "right")):
+            return getattr(self, name)
+        raise LookupError(name)
+
+    def __setitem__(self, name, node):
+        match name:
+            case "left": self.left = node
+            case "right": self.right = node
+            case _: raise LookupError(name)
+
     @property
     def left_weak(self):
         if self.left is not None:
@@ -61,49 +72,35 @@ def inorder_double(n):
 
 def attach1(root, n1, part):
     for n0 in inorder(root):
-        s = len(n0.left_socket & n1.plug)
-        if n0.left is None:
-            if s == 2 or (part != "1" and s == 1):
-                n0.left = n1
-                return []
-        s = len(n0.right_socket & n1.plug)
-        if n0.right is None:
-            if s == 2 or (part != "1" and s == 1):
-                n0.right = n1
-                return []
-    return []
+        for side in "left", "right":
+            s = len(n0[f"{side}_socket"] & n1.plug)
+            if n0[side] is None:
+                if s == 2 or (part != "1" and s == 1):
+                    n0[side] = n1
+                    return
 
 
 def attach3(root, n1, part="3"):
     skip = set()
-    for n0, side in inorder_double(root):
-        if n0 in skip:
-            continue
-        if side == "left":
-            s = len(n0.left_socket & n1.plug)
-            if n0.left is None and s:
-                n0.left = n1
-                return []
-            elif n0.left_weak and s == 2:
-                n1, n0.left = n0.left, n1
-                skip = set(inorder(n1))
-        if side == "right":
-            s = len(n0.right_socket & n1.plug)
-            if n0.right is None and s:
-                n0.right = n1
-                return []
-            elif n0.right_weak and s == 2:
-                n1, n0.right = n0.right, n1
-                skip = set(inorder(n1))
-    return [n1]  # n1 takes a lap around root node
+    while True:
+        for n0, side in inorder_double(root):
+            if n0 not in skip:
+                s = len(n0[f"{side}_socket"] & n1.plug)
+                if n0[side] is None and s:
+                    n0[side] = n1
+                    return
+                elif n0[f"{side}_weak"] and s == 2:
+                    n1, n0[side] = n0[side], n1
+                    skip = set(inorder(n1))
+                # n1 takes a lap around root node
 
 
 def parsed(data, part):
+    attach = attach3 if part == "3" else attach1
     root, *nodes = [Node.fromline(x) for x in data.splitlines()]
     nodes.reverse()
     while nodes:
-        attach = attach3 if part == "3" else attach1
-        nodes += attach(root, nodes.pop(), part)
+        attach(root, nodes.pop(), part)
     return root
 
 
