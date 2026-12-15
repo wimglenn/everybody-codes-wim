@@ -2,7 +2,7 @@ from ecd import data
 
 
 def parsed(data):
-    lines = data.replace("[", "").replace("]", "").splitlines()
+    lines = data.replace("[", "").replace("]", "").split()
     s, a, b, c, moves = [x.split("=")[1] for x in lines]
     sx, sy = map(int, s.split(","))
     ax, ay = map(int, a.split(","))
