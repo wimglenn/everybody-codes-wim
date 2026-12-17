@@ -72,8 +72,6 @@ def attach(root, n1, part):
                 n1, vars(n0)[side] = vars(n0)[side], n1
                 skip = set(inorder(n1))
                 # n1 takes a lap around root node
-        if part != "3":
-            return
 
 
 def parsed(data, part):
