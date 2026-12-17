@@ -53,7 +53,7 @@ def fmt(cs):
 
 def run_streaming(path, relpath, k):
     """Run one puzzle script, printing each part result and time as they arrive"""
-    row = str(relpath)
+    row = f"{relpath!s:<13}"
     spinner = it.cycle(r"\|/-")
     durations = {}
     t0 = time.time()
