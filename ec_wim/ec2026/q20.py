@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 20: The Matchmatics
+https://everybody.codes/event/2026/quests/20
+"""
 from ecd import data
 
 

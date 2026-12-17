@@ -1,3 +1,8 @@
+"""
+The Entertainment Hub [ No. 2 ]
+Quest 1: Nail Down Your Luck
+https://everybody.codes/event/2/quests/1
+"""
 import heapq
 from ecd import data
 

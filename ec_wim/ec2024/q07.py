@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 7: Not Fast but Furious
+https://everybody.codes/event/2024/quests/7
+"""
 from ecd import data
 
 

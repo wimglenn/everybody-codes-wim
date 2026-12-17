@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 18: The Keyometry
+https://everybody.codes/event/2026/quests/18
+"""
 from ecd import data
 
 

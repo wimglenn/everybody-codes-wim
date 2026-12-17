@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 14: The House of Palms
+https://everybody.codes/event/2024/quests/14
+"""
 from collections import deque
 from ecd import data
 

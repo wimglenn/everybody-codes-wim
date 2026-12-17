@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 1: Whispers in the Shell
+https://everybody.codes/event/2025/quests/1
+"""
 from ecd import data
 
 for part, chunks in data.items():

@@ -1,3 +1,8 @@
+"""
+The Digital Atelier [ No. 4 ]
+Quest 3: Hitomezashi Sashiko Floorplan
+https://everybody.codes/event/4/quests/3
+"""
 from ecd import data
 
 

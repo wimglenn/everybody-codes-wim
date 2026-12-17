@@ -1,3 +1,8 @@
+"""
+The Digital Atelier [ No. 4 ]
+Quest 2: Sir Sierpiński's Sparkballs
+https://everybody.codes/event/4/quests/2
+"""
 from ecd import data
 
 

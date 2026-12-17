@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 17: Galactic Geometry
+https://everybody.codes/event/2024/quests/17
+"""
 from ecd import data
 from heapq import nlargest
 

@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 7: The Explouding
+https://everybody.codes/event/2026/quests/7
+"""
 from collections import Counter
 from collections import defaultdict
 from ecd import data

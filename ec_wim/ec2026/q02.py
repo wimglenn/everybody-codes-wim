@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 2: The Axeperiment
+https://everybody.codes/event/2026/quests/2
+"""
 from collections import defaultdict
 from ecd import data
 from functools import cmp_to_key

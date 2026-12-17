@@ -1,3 +1,8 @@
+"""
+Echoes of Enigmatus [ No. 1 ]
+Quest 3: The Conical Snail Clock
+https://everybody.codes/event/1/quests/3
+"""
 from ecd import data
 import math
 

@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 13: Never Gonna Let You Down
+https://everybody.codes/event/2024/quests/13
+"""
 from ecd import data
 import heapq
 import itertools as it

@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 6: The Nullspiracy
+https://everybody.codes/event/2026/quests/6
+"""
 from ecd import data
 
 

@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 15: The Explavigation
+https://everybody.codes/event/2026/quests/15
+"""
 import heapq
 from collections import Counter
 from ecd import data

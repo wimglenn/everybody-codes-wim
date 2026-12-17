@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 10: The Phantasmagorithm
+https://everybody.codes/event/2026/quests/10
+"""
 from ecd import data
 from collections import Counter
 

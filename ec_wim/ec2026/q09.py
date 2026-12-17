@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 9: The Sulphurprise
+https://everybody.codes/event/2026/quests/9
+"""
 from ecd import data
 from collections import Counter
 

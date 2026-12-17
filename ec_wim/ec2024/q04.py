@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 4: Royal Smith's Puzzle
+https://everybody.codes/event/2024/quests/4
+"""
 from ecd import data
 
 for part, ns in data.items():

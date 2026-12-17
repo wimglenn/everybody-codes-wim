@@ -1,3 +1,8 @@
+"""
+The Digital Atelier [ No. 4 ]
+Quest 1: The Recamán Drapery
+https://everybody.codes/event/4/quests/1
+"""
 from ecd import data
 
 

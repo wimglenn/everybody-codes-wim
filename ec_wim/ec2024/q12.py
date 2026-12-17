@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 12: Desert Shower
+https://everybody.codes/event/2024/quests/12
+"""
 from ecd import data
 
 

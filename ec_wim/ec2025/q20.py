@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 20: Dream in Triangles
+https://everybody.codes/event/2025/quests/20
+"""
 from collections import defaultdict
 from collections import deque
 from ecd import data

@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 9: Sparkling Bugs
+https://everybody.codes/event/2024/quests/9
+"""
 from ecd import data
 
 stamps = 1, 3, 5, 10

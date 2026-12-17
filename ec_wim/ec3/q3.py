@@ -1,3 +1,8 @@
+"""
+Melody Made of Code [ No. 3 ]
+Quest 3: Plug and Play
+https://everybody.codes/event/3/quests/3
+"""
 from ecd import data
 
 

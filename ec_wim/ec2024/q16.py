@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 16: Cat Grin of Fortune
+https://everybody.codes/event/2024/quests/16
+"""
 from ecd import data
 import heapq
 from collections import Counter

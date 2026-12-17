@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 2: From Complex to Clarity
+https://everybody.codes/event/2025/quests/2
+"""
 from ecd import data
 
 

@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 15: From the Herbalist's Diary
+https://everybody.codes/event/2024/quests/15
+"""
 import string
 from collections import defaultdict
 from collections import deque

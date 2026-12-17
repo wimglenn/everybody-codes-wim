@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 8: The Art of Connection
+https://everybody.codes/event/2025/quests/8
+"""
 from ecd import data
 
 ns = [int(x) for x in data["1"].split(",")]

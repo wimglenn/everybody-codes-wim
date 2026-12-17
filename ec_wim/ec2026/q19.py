@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 19: The Glasscraft
+https://everybody.codes/event/2026/quests/19
+"""
 import itertools as it
 from collections import Counter
 from ecd import data

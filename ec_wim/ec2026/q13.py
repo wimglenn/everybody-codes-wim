@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 13: The Tickursion
+https://everybody.codes/event/2026/quests/13
+"""
 import math
 from ecd import data
 

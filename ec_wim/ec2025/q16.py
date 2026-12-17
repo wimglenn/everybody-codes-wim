@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 16: Harmonics of Stone
+https://everybody.codes/event/2025/quests/16
+"""
 from ecd import data
 import math
 

@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 9: Encoded in the Scales
+https://everybody.codes/event/2025/quests/9
+"""
 from ecd import data
 
 

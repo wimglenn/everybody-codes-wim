@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 8: The Entgineering
+https://everybody.codes/event/2026/quests/8
+"""
 from ecd import data
 
 

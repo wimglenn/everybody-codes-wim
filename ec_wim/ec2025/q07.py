@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 7: Namegraph
+https://everybody.codes/event/2025/quests/7
+"""
 from ecd import data
 
 

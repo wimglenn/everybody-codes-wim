@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 1: The Coneservation
+https://everybody.codes/event/2026/quests/1
+"""
 from ecd import data
 from math import isqrt
 

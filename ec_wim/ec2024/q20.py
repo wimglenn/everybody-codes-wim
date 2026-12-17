@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 20: Gliding Finale
+https://everybody.codes/event/2024/quests/20
+"""
 from ecd import data
 import heapq
 import itertools as it

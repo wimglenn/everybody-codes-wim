@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 16: The Sortcery
+https://everybody.codes/event/2026/quests/16
+"""
 from collections import deque
 from ecd import data
 

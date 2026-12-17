@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 2: The Runes of Power
+https://everybody.codes/event/2024/quests/2
+"""
 from ecd import data
 
 words, inscription = data["1"].split("\n\n")

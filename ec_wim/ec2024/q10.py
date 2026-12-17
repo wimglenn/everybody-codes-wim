@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 10: Shrine Needs to Shine
+https://everybody.codes/event/2024/quests/10
+"""
 from ecd import data
 
 

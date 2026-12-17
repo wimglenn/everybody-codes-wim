@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 6: The Tree of Titans
+https://everybody.codes/event/2024/quests/6
+"""
 from ecd import data
 
 for part, raw in data.items():

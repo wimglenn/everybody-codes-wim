@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 3: The Deepest Fit
+https://everybody.codes/event/2025/quests/3
+"""
 from ecd import data
 
 for part, raw in data.items():

@@ -1,3 +1,8 @@
+"""
+Melody Made of Code [ No. 3 ]
+Quest 1: Scales, Bags and a Bit of a Mess
+https://everybody.codes/event/3/quests/1
+"""
 from ecd import data
 
 

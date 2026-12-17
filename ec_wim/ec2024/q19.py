@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 19: Encrypted Duck
+https://everybody.codes/event/2024/quests/19
+"""
 from ecd import data
 
 

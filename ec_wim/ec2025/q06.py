@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 6: Mentorship Matrix
+https://everybody.codes/event/2025/quests/6
+"""
 from ecd import data
 
 A = result = 0

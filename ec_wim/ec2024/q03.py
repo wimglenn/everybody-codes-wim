@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 3: Mining Maestro
+https://everybody.codes/event/2024/quests/3
+"""
 from ecd import data
 
 for part, raw in data.items():

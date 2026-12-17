@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 18: The Ring
+https://everybody.codes/event/2024/quests/18
+"""
 from ecd import data
 from collections import deque
 

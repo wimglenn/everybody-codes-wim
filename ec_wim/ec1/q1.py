@@ -1,3 +1,8 @@
+"""
+Echoes of Enigmatus [ No. 1 ]
+Quest 1: EniCode
+https://everybody.codes/event/1/quests/1
+"""
 from ecd import data
 
 

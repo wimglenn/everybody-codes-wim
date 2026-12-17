@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 17: The Lavairynth
+https://everybody.codes/event/2026/quests/17
+"""
 from collections import deque
 from ecd import data
 

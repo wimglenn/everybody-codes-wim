@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 4: The Rankening
+https://everybody.codes/event/2026/quests/4
+"""
 from dataclasses import dataclass
 from operator import itemgetter
 from collections import Counter

@@ -1,3 +1,8 @@
+"""
+Melody Made of Code [ No. 3 ]
+Quest 2: How Quack Echoes Back
+https://everybody.codes/event/3/quests/2
+"""
 import itertools as it
 from collections import deque
 from ecd import data

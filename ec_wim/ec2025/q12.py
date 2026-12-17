@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 12: One Spark to Burn Them All
+https://everybody.codes/event/2025/quests/12
+"""
 from ecd import data
 
 

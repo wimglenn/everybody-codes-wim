@@ -1,3 +1,8 @@
+"""
+Echoes of Enigmatus [ No. 1 ]
+Quest 2: Tangled Trees
+https://everybody.codes/event/1/quests/2
+"""
 from collections import deque
 from ecd import data
 

@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 8: A Shrine for Nullpointer
+https://everybody.codes/event/2024/quests/8
+"""
 from ecd import data
 
 N = int(data["1"])

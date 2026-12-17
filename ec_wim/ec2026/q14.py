@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 14: The Shardorithm
+https://everybody.codes/event/2026/quests/14
+"""
 from collections import Counter
 from collections import defaultdict
 from ecd import data

@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 13: Unlocking the Mountain
+https://everybody.codes/event/2025/quests/13
+"""
 from ecd import data
 
 

@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 11: The Portalignment
+https://everybody.codes/event/2026/quests/11
+"""
 from ecd import data
 import itertools as it
 from collections import defaultdict

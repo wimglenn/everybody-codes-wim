@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 18: When Roots Remember
+https://everybody.codes/event/2025/quests/18
+"""
 from ecd import data
 
 

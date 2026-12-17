@@ -1,3 +1,8 @@
+"""
+The Entertainment Hub [ No. 2 ]
+Quest 3: The Dice that Never Lie (Unless I Tell Them To)
+https://everybody.codes/event/2/quests/3
+"""
 from ecd import data
 
 

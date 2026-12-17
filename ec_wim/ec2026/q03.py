@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 3: The ISOlation
+https://everybody.codes/event/2026/quests/3
+"""
 from ecd import data
 
 

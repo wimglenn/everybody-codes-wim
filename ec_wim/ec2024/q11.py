@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 11: Biological Warfare
+https://everybody.codes/event/2024/quests/11
+"""
 from ecd import data
 
 

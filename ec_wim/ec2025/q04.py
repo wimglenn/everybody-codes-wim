@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 4: Teeth of the Wind
+https://everybody.codes/event/2025/quests/4
+"""
 from ecd import data
 
 first, *_, last = data["1"].split()

@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 15: Definitely Not a Maze
+https://everybody.codes/event/2025/quests/15
+"""
 from collections import deque
 from ecd import data
 

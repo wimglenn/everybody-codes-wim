@@ -1,3 +1,8 @@
+"""
+The Song of Ducks and Dragons [ 2025 ]
+Quest 14: The Game of Light
+https://everybody.codes/event/2025/quests/14
+"""
 from ecd import data
 
 

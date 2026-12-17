@@ -1,3 +1,8 @@
+"""
+The Kingdom of Algorithmia [ 2024 ]
+Quest 5: Pseudo-Random Clap Dance
+https://everybody.codes/event/2024/quests/5
+"""
 from ecd import data
 
 for part, raw in data.items():

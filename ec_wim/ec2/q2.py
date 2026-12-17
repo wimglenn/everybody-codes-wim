@@ -1,3 +1,8 @@
+"""
+The Entertainment Hub [ No. 2 ]
+Quest 2: The Pocket-Money Popper
+https://everybody.codes/event/2/quests/2
+"""
 from ecd import data
 from collections import deque
 

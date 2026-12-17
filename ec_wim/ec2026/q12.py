@@ -1,3 +1,8 @@
+"""
+Lord of the Wings [ 2026 ]
+Quest 12: The Castastrophe
+https://everybody.codes/event/2026/quests/12
+"""
 from ecd import data
 
 
