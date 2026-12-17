@@ -49,11 +49,8 @@ def swap(L, R, nodes):
     else:
         left_parent, left_side  = lparent_side
         right_parent, right_side = rparent_side
-        if left_parent is right_parent:
-            left_parent.left, left_parent.right = left_parent.right, left_parent.left
-        else:
-            setattr(left_parent, left_side, R)
-            setattr(right_parent, right_side, L)
+        setattr(left_parent, left_side, R)
+        setattr(right_parent, right_side, L)
 
 
 def parsed(data):
