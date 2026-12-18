@@ -7,17 +7,10 @@ from ecd import data
 
 
 def parsed(data):
-    nodes = set()
     graph = {}
     for line in data.splitlines():
         left, right = line.split(":")
-        rights = set(right.split(","))
-        graph[left] = rights
-        nodes.add(left)
-        nodes |= rights
-    for node in nodes:
-        if node not in graph:
-            graph[node] = set()
+        graph[left] = set(right.split(","))
     return graph
 
 
@@ -28,7 +21,7 @@ while stack:
     node = stack.pop()
     if node not in ingredients:
         ingredients.add(node)
-        stack += graph[node]
+        stack += graph.get(node, [])
 result = len(ingredients) - 1
 print("Part 1:", result)
 
@@ -41,7 +34,7 @@ for key, vals in graph.items():
         len_before = len(vals)
         tmp = set()
         for val in vals:
-            tmp.update(graph[val])
+            tmp.update(graph.get(val, []))
         vals.update(tmp)
         if len(vals) == len_before:
             break
@@ -57,7 +50,7 @@ for key, vals in graph.items():
         len_before = len(vals)
         tmp = set()
         for val in vals:
-            tmp.update(graph[val])
+            tmp.update(graph.get(val, []))
         vals.update(tmp)
         if len(vals) == len_before:
             break
