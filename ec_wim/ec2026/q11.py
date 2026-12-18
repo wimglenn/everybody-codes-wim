@@ -41,15 +41,15 @@ def path_lengths(n, edges):
     return dist
 
 
-def strain(dist, n):
-    return sum(dist[i,j] for i in range(n) for j in range(n))
+def strain(dist):
+    return sum(dist.values())
 
 
 n, edges = parsed(data["1"])
 edges0 = initial_edges(n)
 dist0 = path_lengths(n, edges0)
 dist1 = path_lengths(n, edges0 + edges)
-print("Part 1:", strain(dist0, n) - strain(dist1, n))
+print("Part 1:", strain(dist0) - strain(dist1))
 
 
 def edge_scores(dist, candidates, n):
@@ -73,7 +73,7 @@ edges1 = set(edges0 + edges)
 dist1 = path_lengths(n, edges1)
 candidates = [(i, j) for i in range(n) for j in range(i + 1, n) if (i, j) not in edges1]
 improvement = edge_scores(dist1, candidates, n)
-result = strain(dist0, n) - strain(dist1, n) + max(improvement.values())
+result = strain(dist0) - strain(dist1) + max(improvement.values())
 print("Part 2:", result)
 
 
@@ -104,7 +104,7 @@ n, edges = parsed(data["3"])
 edges0 = initial_edges(n, 3)
 dist0 = path_lengths(n, edges0)
 dist1 = path_lengths(n, edges + edges0)
-r0 = strain(dist0, n)
+r0 = strain(dist0)
 q = n // 8
 result = 0
 for i in range(q):
@@ -113,7 +113,7 @@ for i in range(q):
         dist = dist1
         for new_edge in new_edges:
             dist = add_edge(dist, n, *new_edge)
-        r = r0 - strain(dist, n)
+        r = r0 - strain(dist)
         if r > result:
             result = r
 print("Part 3:", result)
