@@ -6,62 +6,36 @@ https://everybody.codes/event/2025/quests/2
 from ecd import data
 
 
-class Complex:
-
-    def __init__(self, real, imag):
-        self.real = real
-        self.imag = imag
-
-    @classmethod
-    def fromstr(cls, s):
-        return cls(*map(int, s.split("=")[-1].strip("[]").split(",")))
-
-    def __str__(self):
-        return f"[{self.real},{self.imag}]"
-
-    def __add__(self, other):
-        real = self.real + other.real
-        imag = self.imag + other.imag
-        result = Complex(real, imag)
-        return result
-
-    def __mul__(self, other):
-        real = self.real * other.real - self.imag * other.imag
-        imag = self.real * other.imag + other.real * self.imag
-        result = Complex(real, imag)
-        return result
-
-    def __floordiv__(self, other):
-        real = abs(self.real) // other.real
-        imag = abs(self.imag) // other.imag
-        if self.real < 0:
-            real *= -1
-        if self.imag < 0:
-            imag *= -1
-        result = Complex(real, imag)
-        return result
+def parsed(data):
+    x, y = map(int, data.split("=")[1].strip("[]").split(","))
+    return x, y
 
 
-def engrave(a):
-    d = Complex(100_000, 100_000)
-    z = Complex(0, 0)
-    for i in range(100):
-        z = a + (z * z) // d
-        if abs(z.real) > 1_000_000 or abs(z.imag) > 1_000_000:
-            return False
-    return True
+def engrave(ax, ay, d=100_000, limit=1_000_000):
+    x = y = 0
+    for _ in range(100):
+        r = x * x - y * y
+        i = 2 * x * y
+        x = (r // d if r >= 0 else -(-r // d)) + ax
+        y = (i // d if i >= 0 else -(-i // d)) + ay
+        if not (-limit <= x <= limit and -limit <= y <= limit):
+            return 0
+    return 1
 
 
-A1 = Complex.fromstr(data["1"])
-z = Complex(0, 0)
-for i in range(3):
-    z = A1 + (z * z) // Complex(10, 10)
-print("Part 1:", z)
+ax, ay = parsed(data["1"])
+x, y = 0, 0
+for _ in range(3):
+    r = x * x - y * y
+    i = 2 * x * y
+    x = (r // 10 if r >= 0 else -(-r // 10)) + ax
+    y = (i // 10 if i >= 0 else -(-i // 10)) + ay
+print("Part 1:", f"[{x},{y}]")
 
-A2 = Complex.fromstr(data["2"])
+ax, ay = parsed(data["2"])
 r2 = range(0, 1001, 10)
-print("Part 2:", sum(engrave(A2 + Complex(x, y)) for y in r2 for x in r2))
+print("Part 2:", sum(engrave(ax + x, ay + y) for y in r2 for x in r2))
 
-A3 = Complex.fromstr(data["3"])
+ax, ay = parsed(data["3"])
 r3 = range(1001)
-print("Part 3:", sum(engrave(A3 + Complex(x, y)) for y in r3 for x in r3))
+print("Part 3:", sum(engrave(ax + x, ay + y) for y in r3 for x in r3))
