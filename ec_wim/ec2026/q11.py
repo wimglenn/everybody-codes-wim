@@ -88,16 +88,31 @@ def pair(ns):
     return result
 
 
+def add_edge(dist, n, a, b):
+    result = dist.copy()
+    near_a = [x for x in range(n) if dist[x, a] + 1 < dist[x, b]]
+    near_b = [y for y in range(n) if dist[y, b] + 1 < dist[y, a]]
+    for x in near_a:
+        for y in near_b:
+            d = dist[x, a] + 1 + dist[b, y]
+            if d < dist[x, y]:
+                result[x, y] = result[y, x] = d
+    return result
+
+
 n, edges = parsed(data["3"])
 edges0 = initial_edges(n, 3)
 dist0 = path_lengths(n, edges0)
+dist1 = path_lengths(n, edges + edges0)
 r0 = strain(dist0, n)
 q = n // 8
 result = 0
 for i in range(q):
     for p in pair([i + n * q for n in range(8)]):
         new_edges = [p[2*i:2*i+2] for i in range(4)]
-        dist = path_lengths(n, edges + edges0 + new_edges)
+        dist = dist1
+        for new_edge in new_edges:
+            dist = add_edge(dist, n, *new_edge)
         r = r0 - strain(dist, n)
         if r > result:
             result = r
