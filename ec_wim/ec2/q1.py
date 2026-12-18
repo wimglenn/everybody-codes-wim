@@ -3,7 +3,6 @@ The Entertainment Hub [ No. 2 ]
 Quest 1: Nail Down Your Luck
 https://everybody.codes/event/2/quests/1
 """
-import heapq
 from ecd import data
 
 
@@ -63,32 +62,19 @@ for path in paths:
 print("Part 2:", result)
 
 
-def admissible_bound(chosen_paths, occupied_slots, plays):
-    result = 0
-    for path in plays.keys() - chosen_paths:
-        choices = reversed(plays[path])
-        result += next(c for c, s, _ in choices if s not in occupied_slots)
-    return result
-
-
 def optimize_coins(plays, f=1):
-    pq = [(0, 0, frozenset(), frozenset())]
-    seen = set()
-    while pq:
-        _priority, coins0, slots0, paths0 = heapq.heappop(pq)
-        k = coins0, slots0, paths0
-        if len(slots0) == len(paths):
-            return f * coins0
-        if k not in seen:
-            seen.add(k)
-            for path1 in plays.keys() - paths0:
-                for coins, toss_slot, final_slot in plays[path1]:
-                    if toss_slot not in slots0:
-                        coins1 = coins0 + f * coins
-                        slots1 = slots0 | {toss_slot}
-                        paths1 = paths0 | {path1}
-                        priority = 0 if f == 1 else coins1 - admissible_bound(paths1, slots1, plays)
-                        heapq.heappush(pq, (priority, coins1, slots1, paths1))
+    best = {frozenset(): 0}
+    for path in plays:
+        nxt = {}
+        for slots0, coins0 in best.items():
+            for coins, toss_slot, final_slot in plays[path]:
+                if toss_slot not in slots0:
+                    slots1 = slots0 | {toss_slot}
+                    coins1 = coins0 + f * coins
+                    if slots1 not in nxt or coins1 < nxt[slots1]:
+                        nxt[slots1] = coins1
+        best = nxt
+    return f * min(best.values())
 
 
 board, paths = parsed(data["3"])
