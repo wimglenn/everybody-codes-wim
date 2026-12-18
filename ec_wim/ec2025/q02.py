@@ -42,17 +42,11 @@ class Complex:
         return result
 
 
-def f(z, A, d=Complex(100_000, 100_000)):
-    z *= z
-    z //= d
-    z += A
-    return z
-
-
 def engrave(a):
+    d = Complex(100_000, 100_000)
     z = Complex(0, 0)
     for i in range(100):
-        z = f(z, a)
+        z = a + (z * z) // d
         if abs(z.real) > 1_000_000 or abs(z.imag) > 1_000_000:
             return False
     return True
@@ -61,7 +55,7 @@ def engrave(a):
 A1 = Complex.fromstr(data["1"])
 z = Complex(0, 0)
 for i in range(3):
-    z = f(z, A1, d=Complex(10, 10))
+    z = A1 + (z * z) // Complex(10, 10)
 print("Part 1:", z)
 
 A2 = Complex.fromstr(data["2"])
