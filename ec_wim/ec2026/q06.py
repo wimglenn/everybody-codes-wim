@@ -8,51 +8,40 @@ from ecd import data
 
 def parsed(data):
     graph = {}
+    reverse = {}
     for line in data.splitlines():
         left, right = line.split(":")
-        graph[left] = set(right.split(","))
-    return graph
+        rights = right.split(",")
+        graph[left] = set(rights)
+        for right in rights:
+            if right not in reverse:
+                reverse[right] = set()
+            reverse[right].add(left)
+    return graph, reverse
 
 
-graph = parsed(data["1"])
-stack = ["NULL"]
-ingredients = set()
-while stack:
-    node = stack.pop()
-    if node not in ingredients:
-        ingredients.add(node)
-        stack += graph.get(node, [])
-result = len(ingredients) - 1
-print("Part 1:", result)
+def dfs(graph, initial):
+    stack = [initial]
+    seen = set()
+    while stack:
+        node = stack.pop()
+        if node not in seen:
+            seen.add(node)
+            stack += graph.get(node, [])
+    return seen
 
 
-graph = parsed(data["2"])
-for key, vals in graph.items():
-    if key == "NULL":
-        continue
-    while True:
-        len_before = len(vals)
-        tmp = set()
-        for val in vals:
-            tmp.update(graph.get(val, []))
-        vals.update(tmp)
-        if len(vals) == len_before:
-            break
-result = sum("NULL" in vals for vals in graph.values())
-print("Part 2:", result)
+graph, _ = parsed(data["1"])
+ingredients = dfs(graph, "NULL")
+print("Part 1:", len(ingredients) - 1)
 
+_, graph = parsed(data["2"])
+ingredients = dfs(graph, "NULL")
+print("Part 2:", len(ingredients) - 1)
 
-graph = parsed(data["3"])
-for key, vals in graph.items():
-    if key.startswith("NULL"):
-        continue
-    while True:
-        len_before = len(vals)
-        tmp = set()
-        for val in vals:
-            tmp.update(graph.get(val, []))
-        vals.update(tmp)
-        if len(vals) == len_before:
-            break
-result = sum(sum(x.startswith("NULL") for x in vals) > 1 for vals in graph.values())
-print("Part 3:", result)
+_, graph = parsed(data["3"])
+i1 = dfs(graph, "NULLv1")
+i2 = dfs(graph, "NULLv2")
+i3 = dfs(graph, "NULLv3")
+in2 = (i1 & i2) | (i1 & i3) | (i2 & i3)
+print("Part 3:", len(in2))
