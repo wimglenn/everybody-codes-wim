@@ -15,16 +15,10 @@ print("Part 1:", result)
 
 
 def gen_table(stamps, limit):
-    result = dict.fromkeys(stamps, 1)
-    while limit not in result:
-        update = {}
-        for total, count in result.items():
-            for stamp in stamps:
-                k = total + stamp
-                update[k] = min(update.get(k, count + 1), count + 1)
-        for k, v in update.items():
-            result[k] = min(result.get(k, v), v)
-    return result
+    counts = [0]
+    for total in range(1, limit + 1):
+        counts.append(1 + min([counts[total - s] for s in stamps if s <= total]))
+    return counts
 
 
 ns = [int(x) for x in data["2"].split()]
