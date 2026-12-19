@@ -32,12 +32,15 @@ print("Part 1:", sum(energy.values()))
 
 energy, graph = parsed(data["2"])
 first_cloud = max(graph, key=lambda k: len(graph[k]))
-stack = [(10, first_cloud)]
-while stack:
-    impulse, cloud_id = stack.pop()
-    energy[cloud_id] += impulse
-    if impulse - 1:
-        stack += [(impulse - 1, x) for x in graph[cloud_id]]
+i0 = {first_cloud: 1}
+for strength in range(10, 0, -1):
+    i1 = defaultdict(int)
+    for cloud, count in i0.items():
+        energy[cloud] += strength * count
+        if strength > 1:
+            for n in graph[cloud]:
+                i1[n] += count
+    i0 = i1
 print("Part 2:", sum(energy.values()))
 
 
