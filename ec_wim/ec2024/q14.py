@@ -55,19 +55,18 @@ for line in data["2"].splitlines():
 print("Part 2:", len(seen))
 
 
-def bfs(vs, start, end):
+def bfs(vs, start):
     q = deque([(start, 0)])
-    seen = {start}
+    d = {start: 0}
     while q:
         v0, d0 = q.popleft()
         for dv in unit_vectors.values():
             v1 = v0 + dv
             d1 = d0 + 1
-            if v1 == end:
-                return d1
-            if v1 not in seen and v1 in vs:
-                seen.add(v1)
+            if v1 not in d and v1 in vs:
+                d[v1] = d1
                 q.append((v1, d1))
+    return d
 
 
 v = Vector3()
@@ -84,7 +83,8 @@ for line in data["3"].splitlines():
 trunk = {x for x in seen if x.x == 0 and x.y == 0}
 min_murkiness = None
 for t in trunk:
-    murkiness = sum(bfs(vs=seen, start=t, end=x) for x in leaf)
+    dist = bfs(vs=seen, start=t)
+    murkiness = sum(dist[x] for x in leaf)
     if min_murkiness is None or murkiness < min_murkiness:
         min_murkiness = murkiness
 print("Part 3:", min_murkiness)
