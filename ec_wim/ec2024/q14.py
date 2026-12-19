@@ -56,17 +56,20 @@ print("Part 2:", len(seen))
 
 
 def bfs(vs, start):
-    q = deque([(start, 0)])
-    d = {start: 0}
-    while q:
-        v0, d0 = q.popleft()
-        for dv in unit_vectors.values():
-            v1 = v0 + dv
-            d1 = d0 + 1
-            if v1 not in d and v1 in vs:
-                d[v1] = d1
-                q.append((v1, d1))
-    return d
+    result = {start: 0}
+    f0 = [start]
+    d = 0
+    while f0:
+        d += 1
+        f1 = []
+        for v0 in f0:
+            for dv in unit_vectors.values():
+                v1 = v0 + dv
+                if v1 not in result and v1 in vs:
+                    result[v1] = d
+                    f1.append(v1)
+        f0 = f1
+    return result
 
 
 v = Vector3()
