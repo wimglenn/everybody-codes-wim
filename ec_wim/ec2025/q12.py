@@ -41,16 +41,17 @@ print("Part 2:", len(destroyed))
 
 
 d = parsed(data["3"])
+order = sorted(d, key=d.get, reverse=True)
 result = 0
 exclude = set()
 for _ in range(3):
     seen = exclude.copy()
     chains = {}
-    while len(seen) < len(d):
-        z0 = next(z for z in d if z not in seen)
-        destroyed = dfs(d, initial=[z0], exclude=exclude)
-        seen.update(destroyed)
-        chains[z0] = destroyed
+    for z0 in order:
+        if z0 not in seen:
+            destroyed = dfs(d, initial=[z0], exclude=exclude)
+            seen.update(destroyed)
+            chains[z0] = destroyed
     z0 = max(chains, key=lambda z: len(chains[z]))
     chain = chains[z0]
     exclude.update(chain)
