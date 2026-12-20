@@ -7,6 +7,9 @@ from ecd import data
 from collections import Counter
 
 
+DZ = -1-1j, -1j, 1-1j, -1, 1, -1+1j, 1j, 1+1j
+
+
 def parsed(data):
     d = {}
     lines = data.splitlines()
@@ -21,34 +24,28 @@ def parsed(data):
     return d
 
 
-def e1(d):
-    dzs = [-1-1j, -1j, 1-1j, -1, 1, -1+1j, 1j, 1+1j]
-    mutated = False
-    for z, val in d.items():
-        if val != "#":
-            c = Counter(d.get(z + dz) for dz in dzs)
-            if c["#"] >= 1 and c["#"] + c["1"] >= 5:
-                d[z] = "#"
-                mutated = True
-    return mutated
+def evolve1(d):
+    work = [z for z, v in d.items() if v != "#"]
+    while work:
+        z = work.pop()
+        if d[z] == "#":
+            continue
+        c = Counter(d.get(z + dz) for dz in DZ)
+        if c["#"] >= 1 and c["#"] + c["1"] >= 5:
+            d[z] = "#"
+            work += [z + dz for dz in DZ if d.get(z + dz, "#") != "#"]
 
 
-def e2(d):
-    dzs = [-1-1j, -1j, 1-1j, -1, 1, -1+1j, 1j, 1+1j]
-    mutated = False
-    for z, val in d.items():
-        if val == "#":
-            c = Counter(d.get(z + dz, "=") for dz in dzs)
-            if c["="] >= 5:
-                d[z] = "="
-                mutated = True
-    return mutated
-
-
-def evolve(d, e):
-    mutated = True
-    while mutated:
-        mutated = e(d)
+def evolve2(d):
+    work = [z for z, v in d.items() if v == "#"]
+    while work:
+        z = work.pop()
+        if d[z] != "#":
+            continue
+        sand = sum(d.get(z + dz, "=") == "=" for dz in DZ)
+        if sand >= 5:
+            d[z] = "="
+            work += [z + dz for dz in DZ if d.get(z + dz) == "#"]
 
 
 def init_water(d):
@@ -58,11 +55,10 @@ def init_water(d):
 
 
 def init_sand(d):
-    dzs = [-1-1j, -1j, 1-1j, -1, 1, -1+1j, 1j, 1+1j]
     update = {}
     for z, val in d.items():
         if val == "#":
-            c = Counter(d.get(z + dz, ".") for dz in dzs)
+            c = Counter(d.get(z + dz, ".") for dz in DZ)
             if c["."]:
                 update[z] = "="
     d.update(update)
@@ -80,11 +76,10 @@ def init_tree(d):
 
 
 def tree_grow(d):
-    dzs = [-1-1j, -1j, 1-1j, -1, 1, -1+1j, 1j, 1+1j]
     update = {}
     for z, val in d.items():
         if val == "#":
-            c = Counter(d.get(z + dz, ".") for dz in dzs)
+            c = Counter(d.get(z + dz, ".") for dz in DZ)
             if c["@"] >= 4 and not c["="]:
                 update[z] = "@"
     d.update(update)
@@ -92,7 +87,7 @@ def tree_grow(d):
 
 for part in "123":
     d = parsed(data[part])
-    evolve(d, e1)
+    evolve1(d)
     init_water(d)
     result = sum(v == "#" for v in d.values())
     if part == "1":
@@ -100,7 +95,7 @@ for part in "123":
         continue
 
     init_sand(d)
-    evolve(d, e2)
+    evolve2(d)
     result = sum(v == "=" for v in d.values())
     if part == "2":
         print("Part 2:", result)
