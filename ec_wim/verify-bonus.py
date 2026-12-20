@@ -18,6 +18,7 @@ spinner and a running clock, finished parts get a check mark or a cross.
 """
 
 import argparse
+import ast
 import concurrent.futures as cf
 import contextlib
 import io
@@ -371,6 +372,12 @@ def main():
     args = parser.parse_args()
 
     path = args.script.resolve()
+    if not path.exists():
+        sys.exit(f"{path} not found")
+    doc = ast.get_docstring(ast.parse(path.read_text()))
+    if doc:
+        print(doc, end="\n\n")
+
     event = int(path.parent.name[2:])
     quest = int(path.name[1:-3])
     label = f"{path.parent.name}/{path.name}"

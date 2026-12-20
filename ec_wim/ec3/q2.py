@@ -25,6 +25,7 @@ def parsed(data, pad=0):
             z = complex(x, y)
             if val == "@":
                 z0 = z
+                exterior.add(z)
             elif val == "#":
                 bone.add(z)
             elif val == ".":
@@ -71,7 +72,7 @@ while bone_open:
 print("Part 2:", i)
 
 
-def flood(z0, wall, max_flood=150):
+def flood(z0, wall, max_flood=160):
     q = deque([z0])
     seen = set()
     while q:
@@ -80,7 +81,7 @@ def flood(z0, wall, max_flood=150):
             seen.add(z0)
             if len(seen) > max_flood:
                 return
-            q += [z0 + dz for dz in dzs0 if z0 not in wall]
+            q += [z0 + dz for dz in dzs0 if z0 + dz not in wall]
     return seen
 
 
@@ -103,6 +104,7 @@ bone_open = {zb + dz for dz in dzs0 for zb in bone if zb + dz not in bone}
 dzs = it.cycle([z for z in dzs0 for _ in range(3)])
 seen = {z, *bone}
 i = 0
+bone_open.discard(z)
 while bone_open:
     for dz in dzs:
         if z + dz not in seen:
