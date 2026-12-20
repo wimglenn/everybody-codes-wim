@@ -6,7 +6,6 @@ https://everybody.codes/event/2024/quests/20
 from ecd import data
 import heapq
 import itertools as it
-from collections import defaultdict
 
 
 def parsed(data):
@@ -58,57 +57,71 @@ result = max([h for (t, _, _), h in best.items() if t == 0])
 print("Part 1:", result)
 
 
-def path_generator(z_prev, z_start, z_target, plus, minus, space):
-    seen = defaultdict(list)
-    tie = it.count()
-    # time, altitude loss, tiebreaker, prev pos, current pos
-    pq = [(0, 0, next(tie), z_prev, z_start)]
-    while pq:
-        t0, dh0, _, z_prev, z0 = heapq.heappop(pq)
-        k = z_prev, z0
-        if k in seen and any((t <= t0 and dh <= dh0) for t, dh in seen[k]):
-            continue
-        seen[k].append((t0, dh0))
-        if z0 == z_target:
-            yield t0, dh0
-        t1 = t0 + 1
-        for dz in -1j, 1, 1j, -1:
+def moves_table(space, plus, minus):
+    moves = {z: [] for z in space}  # {z0: [(z1, altitude loss, ...)]
+    for z0, move in moves.items():
+        # for dz in -1j, 1, 1j, -1:
+        for dz in -1, -1j, 1, 1j:
             z1 = z0 + dz
-            if z1 not in space or z1 == z_prev:
-                continue
             if z1 in plus:
-                dh1 = dh0 - 1
+                move.append((z1, -1))
             elif z1 in minus:
-                dh1 = dh0 + 2
-            else:
-                dh1 = dh0 + 1
-            heapq.heappush(pq, (t1, dh1, next(tie), z0, z1))
+                move.append((z1, 2))
+            elif z1 in space:
+                move.append((z1, 1))
+    return moves
+
+
+def path_generator(z_prev, z_start, z_target, moves):
+    best = {}  # lowest altitude loss seen so far
+    layer0 = {(z_prev, z_start): 0}
+    t = 0
+    while layer0:
+        layer1 = {}
+        arrivals = []
+        for (z_prev, z0), dh0 in layer0.items():
+            best[z_prev, z0] = dh0
+            if z0 == z_target:
+                arrivals.append(dh0)
+            for z1, delta in moves[z0]:
+                if z1 == z_prev:
+                    continue  # no backtracking
+                dh1 = dh0 + delta
+                k = z0, z1
+                if dh1 < best.get(k, dh1 + 1) and dh1 < layer1.get(k, dh1 + 1):
+                    layer1[k] = dh1
+        for dh in sorted(arrivals):
+            yield t, dh
+        layer0 = layer1
+        t += 1
 
 
 space, plus, minus, goals = parsed(data["2"])
+moves = moves_table(space, plus, minus)
 path_gens = {}
-path_gens["SA"] = path_generator(goals["S"] - 1j, goals["S"], goals["A"], plus, minus, space)
-path_gens["AB"] = path_generator(goals["A"] - 1j, goals["A"], goals["B"], plus, minus, space)
-path_gens["BC"] = path_generator(goals["B"] + 1j, goals["B"], goals["C"], plus, minus, space)
-path_gens["CS"] = path_generator(goals["C"] - 1, goals["C"], goals["S"], plus, minus, space)
+path_gens["SA"] = path_generator(goals["S"] - 1j, goals["S"], goals["A"], moves)
+path_gens["AB"] = path_generator(goals["A"] - 1j, goals["A"], goals["B"], moves)
+path_gens["BC"] = path_generator(goals["B"] + 1j, goals["B"], goals["C"], moves)
+path_gens["CS"] = path_generator(goals["C"] - 1, goals["C"], goals["S"], moves)
 search_depth = {
     "SA": 50,
     "AB": 60,
     "BC": 20,
     "CS": 40,
 }
-paths = {}
+paths = []
 for k, v in search_depth.items():
-    paths[k] = [next(path_gens[k]) for _ in range(v)]
-result = None
-for p in it.product(*paths.values()):
-    dh = sum(x[1] for x in p)
-    if dh > 0:
-        # too much altitude loss
-        continue
-    t = sum(x[0] for x in p)
-    if result is None or t < result:
-        result = t
+    paths.append([next(path_gens[k]) for _ in range(v)])
+
+best = {0: 0}
+for path in paths:
+    new_best = {}
+    for dh0, t0 in best.items():
+        for t, dh in path:
+            if t0 + t < new_best.get(dh0 + dh, t0 + t + 1):
+                new_best[dh0 + dh] = t0 + t
+    best = new_best
+result = min(t for dh, t in best.items() if dh <= 0)
 print("Part 2:", result)
 
 
