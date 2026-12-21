@@ -320,10 +320,12 @@ class Table:
             t = fmt(round(secs * 100))
             if got == exp:
                 return f"{ok} {shown:<{width}} {t}"
-            detail = f"({got=} expected={exp!r})"
+            # detail = f"({got=} expected={exp!r})"
+            detail = got
             return f"{wrong} {detail:<{width}} {t}"
         if row.done:  # the script never printed this part
-            detail = f"(got=None expected={exp!r})"
+            # detail = f"(got=None expected={exp!r})"
+            detail = "None"
             return f"{wrong} {detail:<{width}} {'':7}"
         if row.start is not None and p == next(q for q in PARTS if q not in row.parts):
             return f"{spin}  {shown:<{width}} {fmt(round((now - row.mark) * 100))}"
