@@ -4,7 +4,6 @@ Quest 2: How Quack Echoes Back
 https://everybody.codes/event/3/quests/2
 """
 import itertools as it
-from collections import deque
 from ecd import data
 
 
@@ -38,6 +37,8 @@ z, bone, _exterior = parsed(data["1"])
 dzs = it.cycle(dzs0)
 seen = {z}
 while z not in bone:
+    if all(z + dz in seen for dz in dzs0):
+        raise Exception("stuck 1")
     for dz in dzs:
         if z + dz not in seen:
             z += dz
@@ -52,6 +53,8 @@ dzs = it.cycle(dzs0)
 seen = {z, bone}
 i = 0
 while bone_open:
+    if all(z + dz in seen for dz in dzs0):
+        raise Exception("stuck 2")
     for dz in dzs:
         if z + dz not in seen:
             z += dz
@@ -72,27 +75,29 @@ while bone_open:
 print("Part 2:", i)
 
 
-def flood(z0, wall, max_flood=160):
-    q = deque([z0])
+def flood(z0, wall, aabb):
+    x_min, x_max, y_min, y_max = aabb
+    stack = [z0]
     seen = set()
-    while q:
-        z0 = q.popleft()
+    while stack:
+        z0 = stack.pop()
         if z0 not in seen:
             seen.add(z0)
-            if len(seen) > max_flood:
+            if not (x_min <= z0.real <= x_max) or not (y_min <= z0.imag <= y_max):
+                # flood fill escaped to infinity
                 return
-            q += [z0 + dz for dz in dzs0 if z0 + dz not in wall]
+            stack += [z0 + dz for dz in dzs0 if z0 + dz not in wall]
     return seen
 
 
 def flood_exterior(ext):
-    q = deque([0])
+    stack = [0]
     seen = set()
-    while q:
-        z = q.popleft()
+    while stack:
+        z = stack.pop()
         if z not in seen:
             seen.add(z)
-            q += [z + dz for dz in dzs0 if z + dz in ext]
+            stack += [z + dz for dz in dzs0 if z + dz in ext]
     return seen
 
 
@@ -103,12 +108,28 @@ bone.update(interior)
 bone_open = {zb + dz for dz in dzs0 for zb in bone if zb + dz not in bone}
 dzs = it.cycle([z for z in dzs0 for _ in range(3)])
 seen = {z, *bone}
+
+xs = [z.real for z in seen]
+ys = [z.imag for z in seen]
+x_min, x_max = min(xs), max(xs)
+y_min, y_max = min(ys), max(ys)
+
 i = 0
 bone_open.discard(z)
 while bone_open:
+    if all(z + dz in seen for dz in dzs0):
+        raise Exception("stuck 3")
     for dz in dzs:
         if z + dz not in seen:
             z += dz
+            if z.real < x_min:
+                x_min = z.real
+            if z.real > x_max:
+                x_max = z.real
+            if z.imag < y_min:
+                y_min = z.imag
+            if z.imag > y_max:
+                y_max = z.imag
             seen.add(z)
             bone_open.discard(z)
             in_front = [z + dz, z + dz + dz*1j, z + dz - dz*1j]
@@ -116,7 +137,7 @@ while bone_open:
             right = z + dz * 1j
             for zf in left, right, in_front[0]:
                 if zf not in seen and any(zb in seen for zb in in_front):
-                    fill = flood(zf, wall=seen)
+                    fill = flood(zf, wall=seen, aabb=(x_min, x_max, y_min, y_max))
                     if fill:
                         seen.update(fill)
                         bone_open.difference_update(fill)
