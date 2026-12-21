@@ -416,6 +416,27 @@ def kill_workers(executor):
         proc.kill()
 
 
+def load_avg():
+    """1-minute system load average, or None where unavailable (Windows)."""
+    try:
+        return os.getloadavg()[0]
+    except (AttributeError, OSError):
+        return None
+
+
+def ranges(indices):
+    """[72, 73, 74, 90] -> '#73-#75, #91' (1-based, like the display)."""
+    nums = sorted(indices)
+    spans, lo = [], nums[0]
+    for prev, cur in zip(nums, nums[1:] + [None]):
+        if cur != prev + 1 if cur is not None else True:
+            spans.append((lo, prev))
+            lo = cur
+    return ", ".join(
+        f"#{a + 1}" if a == b else f"#{a + 1}-#{b + 1}" for a, b in spans
+    )
+
+
 def default_jobs():
     count = getattr(os, "process_cpu_count", os.cpu_count)()
     return count or 1
@@ -480,6 +501,7 @@ def main():
     screen = Screen(live)
     spinner = it.cycle(r"\|/-")
     t0 = time.time()
+    load_peak = 0.0
 
     def draw_frame():
         now = time.time()
@@ -514,7 +536,7 @@ def main():
                 for i in range(total)
             }
             pending = set(futures)
-            last_draw = time.time()
+            last_draw = last_load = time.time()
             while table.n_done < total:
                 # live progress events (display only)
                 try:
@@ -540,6 +562,9 @@ def main():
                 if time.time() - last_draw >= FRAME:
                     draw_frame()
                     last_draw = time.time()
+                if time.time() - last_load >= 2.0:
+                    last_load = time.time()
+                    load_peak = max(load_peak, load_avg() or 0.0)
         except KeyboardInterrupt:
             kill_workers(executor)
             screen.clear()
@@ -591,27 +616,61 @@ def main():
     if crashes:
         print(f"  {wrong} {crashes} run(s) crashed")
 
-    # A part whose wall time far exceeds the CPU time the worker burned wasn't
-    # slow code: the process was starved, swapped out, or blocked.
-    stalls = [
-        (i, p, row)
-        for i, row in enumerate(table.rows)
-        for p in PARTS
-        if p in row.parts and p in row.cpu
-        if row.parts[p][1] >= 2.0 and row.cpu[p] < 0.5 * row.parts[p][1]
-    ]
-    if stalls:
+    # Compare CPU time with wall time.  If a part took much longer than the CPU
+    # time its worker burned, the code wasn't slow: the process wasn't getting
+    # a CPU (or was swapped out / blocked).
+    cpu_total = sum(sum(row.cpu.values()) for row in table.rows)
+    if busy:
         print(
-            f"  ⚠ {len(stalls)} part(s) spent most of their wall time not "
-            "computing (worker starved, swapped out or blocked):"
+            f"  while running, each worker got {cpu_total / busy:.0%} of a CPU"
+            f" ({cpu_total:.0f}s CPU in {busy:.0f}s wall)"
         )
-        for i, p, row in stalls:
-            wall = row.parts[p][1]
-            faults = f", {row.majflt} major page faults" if row.majflt else ""
+    if load_peak:
+        print(f"  load average peaked at {load_peak:.1f} ({jobs} workers)")
+
+    for p in PARTS:
+        hits = [
+            (i, row)
+            for i, row in enumerate(table.rows)
+            if p in row.parts
+            and p in row.cpu
+            and row.parts[p][1] >= 2.0
+            and row.cpu[p] < 0.5 * row.parts[p][1]
+        ]
+        if not hits:
+            continue
+        pids = {row.pid for _, row in hits}
+        faults = sum(row.majflt for _, row in hits)
+        if len(hits) >= 3 and len(pids) >= max(2, jobs // 2):
+            # many workers starved at the same time: a machine-wide problem
+            wall = sum(row.parts[p][1] for _, row in hits)
+            cpu = sum(row.cpu[p] for _, row in hits)
+            starts = [row.start - t0 for _, row in hits if row.start]
+            when = f", starting ~{min(starts):.0f}s into the run" if starts else ""
+            more = f"; {faults} major page faults" if faults else ""
             print(
-                f"    #{i + 1} Part {p}: {fmt(round(wall * 100))} wall,"
-                f" {row.cpu[p]:.2f}s CPU{faults} (pid {row.pid})"
+                f"  ⚠ Part {p}, {ranges(i for i, _ in hits)} ({len(hits)} inputs):"
+                f" ran at {cpu / wall:.0%} of a CPU"
+                f" ({wall / len(hits):.1f}s wall vs {cpu / len(hits):.1f}s CPU on"
+                f" average) on {len(pids)} workers at once{when}{more}."
             )
+            print(
+                "    Every worker was starved together, which points at the machine"
+                " (thermal/power throttling,\n    or other programs using the CPU),"
+                " not at the script or at one stuck worker."
+            )
+        else:
+            print(
+                f"  ⚠ Part {p}: {len(hits)} run(s) spent most of their wall time"
+                " not computing (worker starved, swapped out or blocked):"
+            )
+            for i, row in hits:
+                wall = row.parts[p][1]
+                extra = f", {row.majflt} major page faults" if row.majflt else ""
+                print(
+                    f"    #{i + 1}: {fmt(round(wall * 100))} wall,"
+                    f" {row.cpu[p]:.2f}s CPU{extra} (pid {row.pid})"
+                )
     if resource:
         peak = max(range(total), key=lambda i: table.rows[i].rss_mb)
         print(
