@@ -21,6 +21,7 @@ import argparse
 import ast
 import concurrent.futures as cf
 import contextlib
+import gc
 import io
 import itertools as it
 import multiprocessing as mp
@@ -32,6 +33,11 @@ import sys
 import time
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 
 import ecd
 
@@ -101,7 +107,9 @@ class PartTimer(io.TextIOBase):
         self.on_part = on_part
         self.buf = ""
         self.results = {}  # part -> (result string, seconds)
+        self.cpu = {}  # part -> CPU seconds this process burned meanwhile
         self.mark = time.perf_counter()
+        self.cpu_mark = time.process_time()
 
     def writable(self):
         return True
@@ -126,23 +134,39 @@ class PartTimer(io.TextIOBase):
         part, result = part.strip(), result.strip()
         if part in PARTS and part not in self.results:
             now = time.perf_counter()
+            cpu_now = time.process_time()
             secs = now - self.mark
             self.results[part] = (result, secs)
-            self.mark = now
+            self.cpu[part] = cpu_now - self.cpu_mark
+            self.mark, self.cpu_mark = now, cpu_now
             if self.on_part:
                 self.on_part(part, result, secs)
+
+
+def major_faults():
+    """Major page faults so far in this process (reads from disk/swap)."""
+    return resource.getrusage(resource.RUSAGE_SELF).ru_majflt if resource else 0
+
+
+def peak_rss_mb():
+    if not resource:
+        return 0.0
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return rss / (2**20 if sys.platform == "darwin" else 2**10)  # bytes vs KiB
 
 
 def run_once(path, data, on_part=None):
     """
     Execute the script once with `ecd.data` patched to `data`.
-    Returns (results, error) where results maps part -> (answer, seconds).
+    Returns (results, error, info): results maps part -> (answer, seconds);
+    info holds per-part CPU seconds and some process diagnostics.
 
     stdout is parsed for "Part N:" lines; stderr is swallowed so that stray
     debug output from workers can't garble the live display.
     """
     out = PartTimer(on_part)
     err = None
+    faults_before = major_faults()
     with contextlib.ExitStack() as stack:
         stack.enter_context(patched_attr(ecd, "data", data))
         stack.enter_context(patched_attr(sys, "argv", [str(path)]))
@@ -158,7 +182,19 @@ def run_once(path, data, on_part=None):
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
     out.finish()
-    return out.results, err
+    # runpy hands back the script's globals, and every function defined there
+    # points back at them (globals -> function -> globals).  Without an
+    # explicit collection that cycle, and any big data the script built at
+    # module level, lingers until some later GC pass, so a reused worker
+    # accumulates roughly one input's worth of memory per run.
+    gc.collect()
+    info = {
+        "cpu": out.cpu,
+        "majflt": major_faults() - faults_before,
+        "rss_mb": peak_rss_mb(),
+        "pid": os.getpid(),
+    }
+    return out.results, err, info
 
 
 _events = None  # set in each worker by _init_worker
@@ -177,12 +213,12 @@ def work(path, i, data):
             _events.put(msg)
 
     emit("start", i, time.time())
-    results, err = run_once(
+    results, err, info = run_once(
         path,
         data,
         on_part=lambda p, r, s: emit("part", i, p, r, s, time.time()),
     )
-    return i, results, err
+    return i, results, err, info
 
 
 # --------------------------------------------------------------------------
@@ -199,6 +235,10 @@ class Row:
         self.parts = {}  # part -> (result, seconds)
         self.err = None
         self.done = False
+        self.cpu = {}  # part -> CPU seconds (from the worker's own accounting)
+        self.majflt = 0  # major page faults during the run (swapping?)
+        self.rss_mb = 0.0  # worker's peak memory when the run ended
+        self.pid = None
 
 
 def oneline(s):
@@ -232,7 +272,7 @@ class Table:
             p in row.parts and row.parts[p][0] == self.expected(p, i) for p in PARTS
         )
 
-    def finish(self, i, results, err):
+    def finish(self, i, results, err, info=None):
         """Record the authoritative outcome of input i."""
         row = self.rows[i]
         if row.done:
@@ -240,6 +280,11 @@ class Table:
         if results is not None:
             row.parts = dict(results)
         row.err = err
+        if info:
+            row.cpu = info["cpu"]
+            row.majflt = info["majflt"]
+            row.rss_mb = info["rss_mb"]
+            row.pid = info["pid"]
         row.done = True
         self.n_done += 1
         if not self.row_ok(i):
@@ -305,6 +350,7 @@ class Screen:
     def __init__(self, enabled):
         self.enabled = enabled
         self.height = 0
+        self.prev = []
 
     def _write(self, s):
         sys.stdout.write(s)
@@ -321,15 +367,36 @@ class Screen:
     def draw(self, lines):
         if not self.enabled:
             return
-        up = f"\x1b[{self.height}A" if self.height else ""
-        body = "".join(f"\r{line}\x1b[K\n" for line in lines)
-        self._write(up + body + "\x1b[J")
+        if self.height != len(lines):
+            # first frame, or the window size changed: repaint everything
+            up = f"\x1b[{self.height}A" if self.height else ""
+            body = "".join(f"\r{line}\x1b[K\n" for line in lines)
+            self._write(up + body + "\x1b[J")
+        else:
+            # Most rows are static, so only rewrite the lines that changed;
+            # repainting ~100 lines ten times a second keeps the terminal busy.
+            out, cur = [], self.height  # cursor starts below the block
+            for j, line in enumerate(lines):
+                if line == self.prev[j]:
+                    continue
+                step = j - cur
+                if step < 0:
+                    out.append(f"\x1b[{-step}A")
+                elif step > 0:
+                    out.append(f"\x1b[{step}B")
+                out.append(f"\r{line}\x1b[K")
+                cur = j
+            if out:
+                out.append(f"\x1b[{self.height - cur}B\r")
+                self._write("".join(out))
         self.height = len(lines)
+        self.prev = list(lines)
 
     def clear(self):
         if self.enabled and self.height:
             self._write(f"\x1b[{self.height}A\r\x1b[J")
             self.height = 0
+            self.prev = []
 
 
 # --------------------------------------------------------------------------
@@ -459,8 +526,9 @@ def main():
                 # authoritative results (and worker failures)
                 for fut in [f for f in pending if f.done()]:
                     pending.discard(fut)
+                    info = None
                     try:
-                        _, results, err = fut.result()
+                        _, results, err, info = fut.result()
                     except BrokenProcessPool:
                         # One killed worker breaks the whole pool and every
                         # pending input then fails, so this one may only be
@@ -468,7 +536,7 @@ def main():
                         results, err = None, "worker pool broke (a worker was killed, OOM?)"
                     except Exception as e:  # e.g. unpicklable result
                         results, err = None, f"{type(e).__name__}: {e}"
-                    table.finish(futures[fut], results, err)
+                    table.finish(futures[fut], results, err, info)
                 if time.time() - last_draw >= FRAME:
                     draw_frame()
                     last_draw = time.time()
@@ -522,6 +590,34 @@ def main():
         print(line)
     if crashes:
         print(f"  {wrong} {crashes} run(s) crashed")
+
+    # A part whose wall time far exceeds the CPU time the worker burned wasn't
+    # slow code: the process was starved, swapped out, or blocked.
+    stalls = [
+        (i, p, row)
+        for i, row in enumerate(table.rows)
+        for p in PARTS
+        if p in row.parts and p in row.cpu
+        if row.parts[p][1] >= 2.0 and row.cpu[p] < 0.5 * row.parts[p][1]
+    ]
+    if stalls:
+        print(
+            f"  ⚠ {len(stalls)} part(s) spent most of their wall time not "
+            "computing (worker starved, swapped out or blocked):"
+        )
+        for i, p, row in stalls:
+            wall = row.parts[p][1]
+            faults = f", {row.majflt} major page faults" if row.majflt else ""
+            print(
+                f"    #{i + 1} Part {p}: {fmt(round(wall * 100))} wall,"
+                f" {row.cpu[p]:.2f}s CPU{faults} (pid {row.pid})"
+            )
+    if resource:
+        peak = max(range(total), key=lambda i: table.rows[i].rss_mb)
+        print(
+            f"  peak worker memory: {table.rows[peak].rss_mb:,.0f} MB (#{peak + 1}),"
+            f" x{jobs} workers"
+        )
 
     sys.exit(0 if all(passed[p] == total for p in PARTS) else 1)
 
