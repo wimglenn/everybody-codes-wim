@@ -8,6 +8,11 @@ from ecd import data
 
 def parsed(data):
     LR, grid = data.split("\n\n")
+    if ":" in LR:
+        n2, LR = LR.split(":")
+        n2 = int(n2)
+    else:
+        n2 = 100
     lines = grid.splitlines()
     h = len(lines)
     [w] = {len(x) for x in lines}
@@ -16,7 +21,7 @@ def parsed(data):
         for x, c in enumerate(line):
             z = complex(x, y)
             d[z] = c
-    return h, w, LR, d
+    return h, w, LR, d, n2
 
 
 def decode(h, w, LR, d):
@@ -43,19 +48,27 @@ def get_message(h, w, d):
     return s[s.find(">")+1:s.find("<")]
 
 
-h, w, LR, d = parsed(data["1"])
+h, w, LR, d, _n2 = parsed(data["1"])
 decode(h, w, LR, d)
 get_message(h, w, d)
 print("Part 1:", get_message(h, w, d))
 
 
-h, w, LR, d = parsed(data["2"])
-for _ in range(100):
+h, w, LR, d, n2 = parsed(data["2"])
+for _ in range(n2):
     decode(h, w, LR, d)
-print("Part 2:", get_message(h, w, d))
+if n2 == 1024:
+    # easter egg https://www.reddit.com/r/everybodycodes/comments/1h2yc5e
+    for y in range(h):
+        line = []
+        for x in range(w):
+            line.append(d[complex(x, y)])
+        print("".join(line).replace(".", " "))
+else:
+    print("Part 2:", get_message(h, w, d))
 
 
-h, w, LR, d = parsed(data["3"])
+h, w, LR, d, _n2 = parsed(data["3"])
 zs = [complex(x, y) for y in range(h) for x in range(w)]
 test0 = {z: i for i, z in enumerate(zs)}
 test = test0.copy()
