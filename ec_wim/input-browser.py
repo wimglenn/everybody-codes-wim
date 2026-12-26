@@ -1,4 +1,5 @@
 import ast
+import sys
 from functools import cache
 from pathlib import Path
 
@@ -14,6 +15,11 @@ e = 2026
 q = 15
 p = 1
 i = 24
+
+
+if sys.argv[-2].isdigit() and sys.argv[-1].isdigit():
+    e = int(sys.argv[-2])
+    q = int(sys.argv[-1])
 
 
 @cache
