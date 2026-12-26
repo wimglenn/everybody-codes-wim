@@ -61,7 +61,8 @@ def score(ii, stacks):
 
 def search(p, ns, stacks, max_heap=False):
     f = -1 if max_heap else 1
-    m = -4 if max_heap else 0  # because 4 is the most coins per pull e.g. ^_^ ^_^ ^.^
+    M = 2 * len(stacks) - 2
+    m = -M if max_heap else 0
     seen = set()
     pq = [(0, 0, p, (0,) * len(ns))]  # min-heap (coins, pulls remaining, position)
     while pq:
