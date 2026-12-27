@@ -7,8 +7,6 @@ from ecd import data
 
 
 def tobase(n, b=11):
-    if n == 0:
-        return "0"
     digits = []
     while n:
         n, r = divmod(n, b)

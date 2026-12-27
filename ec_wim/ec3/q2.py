@@ -37,8 +37,6 @@ z, bone, _exterior = parsed(data["1"])
 dzs = it.cycle(dzs0)
 seen = {z}
 while z not in bone:
-    if all(z + dz in seen for dz in dzs0):
-        raise Exception("stuck 1")
     for dz in dzs:
         if z + dz not in seen:
             z += dz
@@ -53,8 +51,6 @@ dzs = it.cycle(dzs0)
 seen = {z, bone}
 i = 0
 while bone_open:
-    if all(z + dz in seen for dz in dzs0):
-        raise Exception("stuck 2")
     for dz in dzs:
         if z + dz not in seen:
             z += dz
@@ -117,8 +113,6 @@ y_min, y_max = min(ys), max(ys)
 i = 0
 bone_open.discard(z)
 while bone_open:
-    if all(z + dz in seen for dz in dzs0):
-        raise Exception("stuck 3")
     for dz in dzs:
         if z + dz not in seen:
             z += dz

@@ -28,8 +28,6 @@ def find_parents(i0, m, L):
         if x.bit_count() >= half:
             candidates.append(i)
     for i in candidates:
-        if i == i0:
-            continue
         m0 = m[i]
         for j in range(len(m)):
             m1 = m[j]

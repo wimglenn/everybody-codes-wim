@@ -24,8 +24,6 @@ class User:
         self.results = defaultdict(lambda: {1: None, 2: None, 3: None})
 
     def add_result(self, r):
-        if r.id != self.id:
-            raise Exception("wrong user")
         self.results[r.quest][r.part] = r
 
     def ctime(self, quest, part):
