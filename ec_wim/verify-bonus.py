@@ -6,6 +6,7 @@ the answers, with a live per-input display.
     python verify_bonus.py ec2025/q03.py -n 10    # only the first 10 inputs
     python verify_bonus.py ec2025/q03.py -j 4     # 4 worker processes
     python verify_bonus.py ec2025/q03.py --fresh  # new process for every input
+    python verify_bonus.py ec2025/q03.py --cov    # also record coverage
 
 For each bonus input, a worker process replaces `ecd.data` with a dict shaped
 like the bonus inputs ({"1": str, "2": str, "3": str}), executes the script
@@ -15,29 +16,30 @@ expected answers.  The patch is always undone afterwards.
 On a terminal, one line per input is shown immediately (expected answers
 included) and updated in place: queued rows are dimmed, running rows get a
 spinner and a running clock, finished parts get a check mark or a cross.
+
+With --cov, coverage of the solve is added to the existing .coverage file
+(settings come from .coveragerc).  Tracing makes the timings slower.
 """
 
 import argparse
 import ast
 import concurrent.futures as cf
 import contextlib
+import fcntl
 import gc
 import io
 import itertools as it
 import multiprocessing as mp
 import os
 import queue
+import resource
 import runpy
 import shutil
 import sys
+import tempfile
 import time
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
-
-try:
-    import resource
-except ImportError:  # Windows
-    resource = None
 
 import ecd
 
@@ -174,6 +176,11 @@ def run_once(path, data, on_part=None):
         stack.enter_context(patched_attr(sys, "path", [str(path.parent), *sys.path]))
         stack.enter_context(contextlib.redirect_stdout(out))
         stack.enter_context(contextlib.redirect_stderr(io.StringIO()))
+        if _cov is not None:
+            _cov.start()
+            stack.callback(_cov.stop)
+            out.mark = time.perf_counter()  # don't bill startup to Part 1
+            out.cpu_mark = time.process_time()
         try:
             runpy.run_path(str(path), run_name="__main__")
         except SystemExit as e:
@@ -182,6 +189,9 @@ def run_once(path, data, on_part=None):
         except Exception as e:
             err = f"{type(e).__name__}: {e}"
     out.finish()
+    if _cov is not None:
+        # after every input, so a later crash or Ctrl-C can't lose this one
+        _cov.save()
     # runpy hands back the script's globals, and every function defined there
     # points back at them (globals -> function -> globals).  Without an
     # explicit collection that cycle, and any big data the script built at
@@ -198,11 +208,17 @@ def run_once(path, data, on_part=None):
 
 
 _events = None  # set in each worker by _init_worker
+_cov = None  # likewise, only with --cov
 
 
-def _init_worker(events):
-    global _events
+def _init_worker(events, cov_file=None):
+    global _events, _cov
     _events = events
+    if cov_file:
+        import coverage
+
+        # data_suffix: every process writes its own file, merged by the parent
+        _cov = coverage.Coverage(data_file=cov_file, data_suffix=True)
 
 
 def work(path, i, data):
@@ -219,6 +235,58 @@ def work(path, i, data):
         on_part=lambda p, r, s: emit("part", i, p, r, s, time.time()),
     )
     return i, results, err, info
+
+
+# --------------------------------------------------------------------------
+# coverage
+# --------------------------------------------------------------------------
+
+
+@contextlib.contextmanager
+def file_lock(path):
+    """Exclusive inter-process lock"""
+    with open(path, "a") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)  # released when f is closed
+        yield
+
+
+@contextlib.contextmanager
+def coverage_session(enabled):
+    """
+    Yield the data file path workers should write to (None if disabled), and
+    on the way out, however we leave, append what they wrote to .coverage.
+    """
+    if not enabled:
+        yield None
+        return
+    try:
+        import coverage
+    except ImportError:
+        sys.exit("--cov needs the coverage package (pip install coverage)")
+
+    cov = coverage.Coverage()
+    if not cov.get_option("run:include"):
+        sys.exit("--cov: no [run] include setting; run from the .coveragerc directory")
+    # absolute, in case a solution changes directory
+    target = Path(cov.get_option("run:data_file")).resolve()
+
+    # A private directory per run, so that runners working at the same time
+    # (or leftover .coverage.* files) don't get mixed up.
+    tmp = Path(tempfile.mkdtemp(prefix="verify-cov-"))
+    try:
+        yield str(tmp / target.name)
+    finally:
+        try:
+            with file_lock(f"{target}-lock"):
+                merged = coverage.Coverage(data_file=str(target))
+                merged.load()  # keep what's already there (like `run -a`)
+                if any(tmp.iterdir()):
+                    merged.combine([str(tmp)])
+                    merged.save()
+        except Exception as e:
+            print(f"coverage not merged ({e}); raw data kept in {tmp}", file=sys.stderr)
+        else:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 # --------------------------------------------------------------------------
@@ -418,14 +486,6 @@ def kill_workers(executor):
         proc.kill()
 
 
-def load_avg():
-    """1-minute system load average, or None where unavailable (Windows)."""
-    try:
-        return os.getloadavg()[0]
-    except (AttributeError, OSError):
-        return None
-
-
 def ranges(indices):
     """[72, 73, 74, 90] -> '#73-#75, #91' (1-based, like the display)."""
     nums = sorted(indices)
@@ -458,6 +518,11 @@ def main():
         action="store_true",
         help="use a brand-new process for every input (slower, but no state "
         "can leak between inputs; needs Python 3.11+)",
+    )
+    parser.add_argument(
+        "--cov",
+        action="store_true",
+        help="append line and branch coverage of the solutions to .coverage",
     )
     args = parser.parse_args()
 
@@ -494,7 +559,6 @@ def main():
         "max_workers": jobs,
         "mp_context": ctx,
         "initializer": _init_worker,
-        "initargs": (events,),
     }
     if args.fresh:
         pool_kwargs["max_tasks_per_child"] = 1
@@ -528,56 +592,58 @@ def main():
         lines.append(status)
         screen.draw(lines)
 
-    screen.start()
-    try:
-        draw_frame()  # every input and its expected answers, immediately
-        executor = cf.ProcessPoolExecutor(**pool_kwargs)
+    with coverage_session(args.cov) as cov_file:
+        pool_kwargs["initargs"] = (events, cov_file)
+        screen.start()
         try:
-            futures = {
-                executor.submit(work, path, i, {p: inputs[p][i] for p in PARTS}): i
-                for i in range(total)
-            }
-            pending = set(futures)
-            last_draw = last_load = time.time()
-            while table.n_done < total:
-                # live progress events (display only)
-                try:
-                    table.handle(events.get(timeout=FRAME))
-                    while True:
-                        table.handle(events.get_nowait())
-                except queue.Empty:
-                    pass
-                # authoritative results (and worker failures)
-                for fut in [f for f in pending if f.done()]:
-                    pending.discard(fut)
-                    info = None
+            draw_frame()  # every input and its expected answers, immediately
+            executor = cf.ProcessPoolExecutor(**pool_kwargs)
+            try:
+                futures = {
+                    executor.submit(work, path, i, {p: inputs[p][i] for p in PARTS}): i
+                    for i in range(total)
+                }
+                pending = set(futures)
+                last_draw = last_load = time.time()
+                while table.n_done < total:
+                    # live progress events (display only)
                     try:
-                        _, results, err, info = fut.result()
-                    except BrokenProcessPool:
-                        # One killed worker breaks the whole pool and every
-                        # pending input then fails, so this one may only be
-                        # collateral damage.
-                        results, err = None, "worker pool broke (a worker was killed, OOM?)"
-                    except Exception as e:  # e.g. unpicklable result
-                        results, err = None, f"{type(e).__name__}: {e}"
-                    table.finish(futures[fut], results, err, info)
-                if time.time() - last_draw >= FRAME:
-                    draw_frame()
-                    last_draw = time.time()
-                if time.time() - last_load >= 2.0:
-                    last_load = time.time()
-                    load_peak = max(load_peak, load_avg() or 0.0)
-        except KeyboardInterrupt:
-            kill_workers(executor)
+                        table.handle(events.get(timeout=FRAME))
+                        while True:
+                            table.handle(events.get_nowait())
+                    except queue.Empty:
+                        pass
+                    # authoritative results (and worker failures)
+                    for fut in [f for f in pending if f.done()]:
+                        pending.discard(fut)
+                        info = None
+                        try:
+                            _, results, err, info = fut.result()
+                        except BrokenProcessPool:
+                            # One killed worker breaks the whole pool and every
+                            # pending input then fails, so this one may only be
+                            # collateral damage.
+                            results, err = None, "worker pool broke (a worker was killed, OOM?)"
+                        except Exception as e:  # e.g. unpicklable result
+                            results, err = None, f"{type(e).__name__}: {e}"
+                        table.finish(futures[fut], results, err, info)
+                    if time.time() - last_draw >= FRAME:
+                        draw_frame()
+                        last_draw = time.time()
+                    if time.time() - last_load >= 2.0:
+                        last_load = time.time()
+                        load_peak = max(load_peak, os.getloadavg()[0])
+            except KeyboardInterrupt:
+                kill_workers(executor)
+                screen.clear()
+                screen.stop()
+                print(f"{label}: interrupted after {table.n_done}/{total} inputs")
+                sys.exit(130)
+            else:
+                executor.shutdown()
             screen.clear()
+        finally:
             screen.stop()
-            print(f"{label}: interrupted after {table.n_done}/{total} inputs")
-            sys.exit(130)
-        else:
-            executor.shutdown()
-        screen.clear()
-    finally:
-        screen.stop()
     wall = time.time() - t0
 
     # ---- final, static output: the whole table, then the summary ----
